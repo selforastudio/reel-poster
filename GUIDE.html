@@ -1,0 +1,26 @@
+<!DOCTYPE html><html lang="hi-Latn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reel Poster setup guide</title>
+<style>body{margin:0;background:#0f1514;color:#f3f7f6;font:17px/1.6 system-ui,"Segoe UI",sans-serif}main{max-width:760px;margin:auto;padding:32px 20px 80px}h1{font-size:30px;margin:0 0 6px}h2{font-size:21px;margin:36px 0 8px;color:#6cc5bd}li{margin:7px 0}code{background:#22302e;padding:2px 7px;border-radius:5px;overflow-wrap:anywhere;user-select:all}a{color:#8fd8d1}.w{border:1px solid #f2c46d;border-radius:10px;padding:12px 16px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #2b3836;padding:9px;text-align:left;vertical-align:top}</style></head><body><main>
+<h1>Reel Poster setup</h1><p>Ek baar ka kaam hai. Pehle sirf ek account jodo, 1 reel test karo, phir baaki do.</p>
+<p class="w"><b>Token matlab chaabi.</b> Instagram token sirf GitHub Secrets mein daalna. Kisi chat, screenshot ya reel mein mat dikhana.</p>
+<h2>1. GitHub par files daalo</h2><ol>
+<li><a href="https://github.com/signup">github.com/signup</a> par free account banao.</li>
+<li>Upar <b>+</b>, phir <b>New repository</b>. Naam: <code>reel-poster</code>. <b>Public</b> rakho, <b>Add README</b> on karo, phir <b>Create</b>.</li>
+<li>ZIP ko laptop par <b>Extract All</b> karo aur <b>reel-poster</b> folder kholo.</li>
+<li>Repository mein <b>Add file</b>, phir <b>Upload files</b>. Folder ke <b>andar ki saari cheezein</b> (.github folder bhi) drag karke chhodo, phir <b>Commit changes</b>.</li>
+<li>Check karo: list mein <code>.github</code>, <code>index.html</code>, <code>post.py</code> aur <code>accounts.json</code> dikhne chahiye. <code>.github</code> na dikhe to <b>Add file</b>, <b>Create new file</b>, naam <code>.github/workflows/post.yml</code> likho aur us file ka text (Notepad se khol kar) paste karo.</li></ol>
+<h2>2. Upload page chalu karo</h2><ol><li>Repository ki <b>Settings</b>, phir <b>Pages</b>.</li><li>Branch mein <b>main</b> chuno aur <b>Save</b>.</li><li>2-3 minute baad page yahan khulega: <code>https://AAPKA-USERNAME.github.io/reel-poster/</code></li></ol>
+<h2>3. Page ke liye GitHub token</h2><ol><li><a href="https://github.com/settings/personal-access-tokens/new">Ye link kholo</a>.</li><li>Naam: reel-poster. Expiration: 90 days.</li><li><b>Only select repositories</b> mein sirf <b>reel-poster</b> chuno.</li><li>Permissions mein <b>Contents</b> aur <b>Actions</b> dono ko <b>Read and write</b> karo.</li><li><b>Generate token</b> dabao, copy karo aur upload page ke "GitHub token" box mein daalo.</li></ol>
+<h2>4. Instagram token banao</h2><p>Account <b>public</b> aur <b>business ya creator</b> hona chahiye.</p><ol>
+<li><a href="https://developers.facebook.com/apps">developers.facebook.com/apps</a> par Facebook se login karo aur developer account banao.</li>
+<li><b>Create app</b>, naam: Reel Poster. Use case mein <b>Manage messaging &amp; content on Instagram</b> chuno.</li>
+<li>App mein Instagram wala use case kholo, phir <b>API setup with Instagram login</b>.</li>
+<li><b>Permissions</b> mein <code>instagram_business_basic</code> aur <code>instagram_business_content_publish</code> hone chahiye. Na hon to Add karo.</li>
+<li><b>Generate access tokens</b> mein <b>Add account</b> dabao aur Instagram account se login karo.</li>
+<li>Tester invite maange to Instagram website par: <b>Settings, Website permissions, Apps and websites, Tester invites</b>, phir <b>Accept</b>.</li>
+<li><b>Generate token</b> dabao aur copy karo.</li></ol><p>Meta apne buttons ke naam badalta rehta hai. Kuch alag dikhe to screenshot bhejo, par token chhupa kar.</p>
+<h2>5. Token ko GitHub Secrets mein daalo</h2><p>Repository ki <b>Settings</b>, <b>Secrets and variables</b>, <b>Actions</b>, phir <b>New repository secret</b>.</p>
+<table><tr><th>Account</th><th>Secret ka naam</th></tr><tr><td>RoohESirat</td><td><code>IG_TOKEN_ROOHESIRAT</code></td></tr><tr><td>sabeeleqalb</td><td><code>IG_TOKEN_SABEELEQALB</code></td></tr><tr><td>selfora.studio</td><td><code>IG_TOKEN_SELFORA</code></td></tr></table>
+<h2>6. Ek reel se test karo</h2><ol><li>Upload page par account chuno aur 1 reel daalo. Time 5 minute baad ka rakho.</li><li><b>Schedule karo</b> dabao. Time hone ke baad <b>Abhi check karo</b> dabao.</li><li>Kuch minute mein reel "Post ho chuki reels" mein aa jayegi. Instagram par bhi dekh lo.</li></ol>
+<h2>Roz ka use</h2><ul><li>Account chuno, 20 reels ek saath daalo, caption likho aur <b>Schedule karo</b>. Uske baad laptop band kar sakti ho.</li><li>Tool lagbhag har 15 minute mein check karta hai. GitHub busy ho to post der se ja sakti hai.</li><li>Instagram limit laga de to wo account 24 ghante rukta hai, phir khud chalu hota hai.</li><li>"Instagram par dekho" likha aaye to pehle dekho ki reel post hui ya nahi, phir line se hatao.</li><li>4K reel 1080p mein post hoti hai, kyunki Instagram ka posting system 4K nahi leta.</li><li>Repository public hai, isliye line mein lagi reel koi bhi dekh sakta hai.</li></ul>
+<h2>Har 50 din mein</h2><p>Instagram token lagbhag 60 din chalta hai. Step 4 se naya banao aur Step 5 mein purane secret ko <b>Update</b> karo. GitHub token 90 din mein badlo. Phone par reminder laga lo.</p>
+</main></body></html>

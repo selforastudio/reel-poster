@@ -1,0 +1,15 @@
+{
+ "accounts": {
+  "roohesirat": {
+   "connected": false
+  },
+  "sabeeleqalb": {
+   "connected": false
+  },
+  "selfora": {
+   "connected": false
+  }
+ },
+ "log": [],
+ "compacted": "2027-01-01"
+}

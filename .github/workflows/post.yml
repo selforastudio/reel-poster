@@ -1,0 +1,22 @@
+name: Reel Poster
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: reel-poster
+  cancel-in-progress: false
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 post.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IG_TOKEN_ROOHESIRAT: ${{ secrets.IG_TOKEN_ROOHESIRAT }}
+          IG_TOKEN_SABEELEQALB: ${{ secrets.IG_TOKEN_SABEELEQALB }}
+          IG_TOKEN_SELFORA: ${{ secrets.IG_TOKEN_SELFORA }}

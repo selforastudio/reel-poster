@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="hi-Latn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' https://api.github.com; media-src blob:; img-src data:">
+<title>Reel Poster</title>
+<style>
+:root{--bg:#0f1514;--card:#182120;--line:#2b3836;--ink:#f3f7f6;--dim:#a3b3b0;--teal:#6cc5bd;--red:#ff9a8a;--amber:#f2c46d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",sans-serif}
+main{max-width:1040px;margin:auto;padding:28px 20px 80px}h1{font-size:28px;margin:0}h2{font-size:19px;margin:0 0 14px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:18px}
+label{display:block;font-size:14px;color:var(--dim)}input,select,textarea{width:100%;margin-top:5px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit;color-scheme:dark}
+input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--teal)}.check{display:flex;gap:9px;align-items:center;color:var(--ink);font-size:15px}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:14px}
+button{background:var(--teal);color:#08221f;border:0;border-radius:9px;padding:11px 18px;font:600 15px system-ui;cursor:pointer}button:disabled{opacity:.45;cursor:default}
+button.q{background:none;color:var(--ink);border:1px solid var(--line);padding:7px 12px;font-weight:500}
+#drop{border:2px dashed var(--line);border-radius:12px;padding:26px;text-align:center;color:var(--ink);cursor:pointer;margin:14px 0;font-size:16px}#drop.on{border-color:var(--teal)}
+#drop input{position:absolute;opacity:0;width:1px;height:1px}
+.row{display:grid;grid-template-columns:64px 1fr auto;gap:14px;padding:12px 0;border-top:1px solid var(--line);align-items:start}
+.row video{width:64px;height:114px;object-fit:cover;border-radius:8px;background:#000}.row textarea{min-height:62px}
+.row b,.item b{overflow-wrap:anywhere}.item{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line);align-items:center}
+small{color:var(--dim)}.err{color:var(--red)}.warn{color:var(--amber)}.acc{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.acc div{border:1px solid var(--line);border-radius:11px;padding:13px}.acc b,.acc small{display:block}#msg{min-height:24px;margin-top:12px}[hidden]{display:none!important}
+</style></head><body><main>
+<header><h1>Reel Poster</h1><span><button class="q" id="run">Abhi check karo</button> <button class="q" id="out">Logout</button></span></header>
+<section id="login"><h2>GitHub se jodo</h2>
+<div class="grid"><label>GitHub username<input id="owner" autocomplete="off"></label><label>Repository naam<input id="repo" autocomplete="off"></label><label>GitHub token<input id="tok" type="password" autocomplete="off"></label></div>
+<button id="go">Jodo</button><p id="lmsg" class="err" role="status"></p><small>Token sirf is browser mein save hota hai. Yahan Instagram token mat daalna.</small></section>
+<div id="app" hidden>
+<section><h2>Accounts</h2><div class="acc" id="accs"></div></section>
+<section><h2>Reels daalo</h2>
+<div class="grid"><label>Account<select id="acc"></select></label><label>Shuru ki date<input type="date" id="date"></label><label>Roz kitni reels<input type="number" id="per" min="1" max="20" value="20"></label><label>Pehli reel ka time<input type="time" id="from" value="08:00"></label><label>Aakhri reel ka time<input type="time" id="to" value="23:00"></label></div>
+<div class="grid"><label class="check"><input type="checkbox" id="trial" checked>Trial reel</label><label class="check"><input type="checkbox" id="auto" checked>Achhi chale to followers ko khud dikhao</label></div>
+<label>Sabke liye caption aur hashtags<textarea id="cap" rows="3"></textarea></label>
+<label id="drop"><input type="file" id="files" accept="video/mp4,.mp4" multiple>Videos yahan chhodo ya click karke chuno (MP4, 45 MB tak)</label>
+<div id="list"></div><button id="send" disabled>Schedule karo</button><div id="msg" role="status"></div></section>
+<section><h2>Line mein lagi reels <small id="qn"></small></h2><div id="queue"></div></section>
+<section><h2>Post ho chuki reels</h2><div id="log"></div></section>
+</div></main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),BR="media",el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+let cfg=null,accounts=[],files=[],queue=[],status={},busy=false;
+try{cfg=JSON.parse(localStorage.getItem("reelposter")||"null")}catch{}
+const guess=location.hostname.endsWith(".github.io")?[location.hostname.split(".")[0],location.pathname.split("/")[1]]:["",""];
+$("owner").value=guess[0];$("repo").value=guess[1];
+async function gh(method,path,body){
+  const r=await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}${path?"/"+path:""}`,{method,cache:"no-store",headers:{Authorization:"Bearer "+cfg.token,Accept:"application/vnd.github+json"},body:body&&JSON.stringify(body)});
+  const d=r.status===204?{}:await r.json().catch(()=>({}));
+  if(!r.ok)throw Object.assign(Error(d.message||r.status),{status:r.status});return d}
+const enc=p=>p.split("/").map(encodeURIComponent).join("/");
+const dec=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,"")),c=>c.charCodeAt(0)));
+const b64=blob=>new Promise((ok,no)=>{const r=new FileReader;r.onload=()=>ok(r.result.split(",")[1]);r.onerror=no;r.readAsDataURL(blob)});
+async function retry(f){for(let i=0;;i++)try{return await f()}catch(e){if(i>=4||!(e.status===409||e.status>=500||!e.status))throw e;await new Promise(r=>setTimeout(r,1200*(i+1)))}}
+const sha=async p=>{try{return(await gh("GET",`contents/${enc(p)}?ref=${BR}`)).sha}catch(e){if(e.status===404)return;throw e}};
+const put=(p,content)=>retry(async()=>gh("PUT",`contents/${enc(p)}`,{message:"page",branch:BR,content,sha:await sha(p)}));
+const del=p=>retry(async()=>{const s=await sha(p);if(s)await gh("DELETE",`contents/${enc(p)}`,{message:"page",branch:BR,sha:s})});
+const when=d=>new Date(d).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
+const stamp=d=>d.toISOString().replace(/[-:]/g,"").slice(0,13)+"Z";
+const unstamp=s=>new Date(`${s.slice(0,4)}-${s.slice(4,6)}-${s.slice(6,8)}T${s.slice(9,11)}:${s.slice(11,13)}:00Z`);
+const cache={};
+async function load(){
+  const t=await gh("GET",`git/trees/${BR}?recursive=1`);const js=t.tree.filter(x=>/^queue\/.+\.json$/.test(x.path)),s=t.tree.find(x=>x.path==="status.json");
+  const get=async x=>cache[x.sha]??=JSON.parse(dec((await gh("GET","git/blobs/"+x.sha)).content));
+  status=s?await get(s):{};queue=[];
+  for(let i=0;i<js.length;i+=8)queue.push(...await Promise.all(js.slice(i,i+8).map(async x=>({...(await get(x)),path:x.path,acc:x.path.split("/")[1],at:unstamp(x.path.split("/")[2])}))));
+  queue.sort((a,b)=>a.at-b.at);draw()}
+function draw(){
+  const nm=id=>accounts.find(a=>a.id===id)?.name||id;
+  $("accs").replaceChildren(...accounts.map(a=>{const s=status.accounts?.[a.id]||{},p=s.paused_until&&new Date(s.paused_until)>new Date;
+    const day=new Date().toDateString(),n=(status.log||[]).filter(l=>l.account===a.id&&new Date(l.at).toDateString()===day).length;
+    return el("div",{},el("b",{textContent:a.name}),el("small",{textContent:`Aaj ${n} post, line mein ${queue.filter(q=>q.acc===a.id).length}`}),
+      el("small",{className:s.error||p?"err":s.connected?"":"warn",textContent:p?`${when(s.paused_until)} tak ruka hai. Instagram: ${s.error||"limit"}`:s.error||(s.connected?"Token mila":"Token abhi nahi mila")}))}));
+  $("qn").textContent=queue.length||"";
+  $("queue").replaceChildren(...(queue.length?queue.map(q=>{const bad=q.status==="failed"||q.status==="check",btn=el("button",{className:"q",textContent:"Hatao"});
+    btn.onclick=async()=>{if(!confirm(`"${q.name}" ko line se hatana hai?`))return;btn.disabled=true;try{await del(q.path);await del(q.path.replace(/json$/,"mp4"));await load()}catch(e){alert(e.message);btn.disabled=false}};
+    return el("div",{className:"item"},el("span",{},el("b",{textContent:q.name}),el("br"),el("small",{textContent:`${nm(q.acc)}, ${when(q.at)}, ${q.trial?"trial":"normal"}`}),...(q.error?[el("br"),el("small",{className:bad?"err":"warn",textContent:q.error})]:[])),btn)}):[el("small",{textContent:"Abhi koi reel line mein nahi hai."})]));
+  $("log").replaceChildren(...(status.log?.length?status.log.slice(0,40).map(l=>el("div",{className:"item"},el("b",{textContent:l.name}),el("small",{textContent:`${nm(l.account)}, ${when(l.at)}`}))):[el("small",{textContent:"Abhi tak koi post nahi hui."})]));
+  slots()}
+function slots(){
+  const n=Math.min(20,Math.max(1,+$("per").value||1)),[h,m]=$("from").value.split(":").map(Number),[H,M]=$("to").value.split(":").map(Number);
+  const a=h*60+m,b=H*60+M,ok=files.filter(f=>!f.bad),used=new Set(queue.filter(q=>q.acc===$("acc").value).map(q=>stamp(q.at))),out=[];
+  const valid=$("date").value&&b>=a&&!isNaN(a+b);
+  if(valid)for(let d=0;out.length<ok.length&&d<400;d++){const base=new Date($("date").value+"T00:00");base.setDate(base.getDate()+d);
+    // the daily count includes reels already in line that day
+    let left=n-queue.filter(q=>q.acc===$("acc").value&&q.at.toDateString()===base.toDateString()).length;
+    for(let i=0;i<n&&left>0&&out.length<ok.length;i++){const t=new Date(base);t.setMinutes(Math.round(a+(n>1?(b-a)*i/(n-1):0)));if(t<new Date||used.has(stamp(t)))continue;used.add(stamp(t));out.push(t);left--}}
+  ok.forEach((f,i)=>{f.at=out[i];f.t.textContent=f.at?when(f.at):"Time set karo"});
+  $("send").disabled=busy||!ok.length||out.length<ok.length;$("send").textContent=ok.length?`${ok.length} reel schedule karo`:"Schedule karo"}
+async function add(fs){
+  for(const f of fs){const hash=[...new Uint8Array(await crypto.subtle.digest("SHA-256",await f.arrayBuffer()))].slice(0,8).map(x=>x.toString(16).padStart(2,"0")).join("");
+    let bad=!/\.mp4$/i.test(f.name)?"Sirf MP4 chalega":f.size>45e6?"45 MB se badi hai, chhoti karo":"";
+    if(files.some(x=>x.hash===hash))bad="Ye video list mein pehle se hai";
+    const acc=$("acc").value,dup=queue.some(q=>q.hash===hash&&q.acc===acc)||(status.log||[]).some(l=>l.hash===hash&&l.account===acc);
+    const o={f,hash,bad,url:URL.createObjectURL(f),t:el("small",{textContent:bad,className:bad?"err":""})};
+    o.c=el("textarea",{placeholder:"Is reel ka alag caption (khaali chhoda to upar wala lagega)"});o.c.setAttribute("aria-label","Caption: "+f.name);
+    const x=el("button",{className:"q",textContent:"Hatao"});o.x=x;
+    o.row=el("div",{className:"row"},el("video",{src:o.url,muted:true,preload:"metadata"}),el("div",{},el("b",{textContent:f.name}),el("br"),o.t,...(dup&&!bad?[el("br"),el("small",{className:"warn",textContent:"Ye reel is account par pehle daal chuki ho"})]:[]),o.c),x);
+    x.onclick=()=>{drop(o);slots()};files.push(o);$("list").append(o.row)}
+  slots()}
+function drop(o){URL.revokeObjectURL(o.url);o.row.remove();files=files.filter(f=>f!==o)}
+$("send").onclick=async()=>{
+  const go=files.filter(f=>!f.bad),acc=$("acc").value,trial=$("trial").checked,auto=$("auto").checked,common=$("cap").value;let n=0;
+  if(go.some(f=>(f.c.value.trim()||common).length>2200)){$("msg").textContent="Caption 2200 akshar se chhota rakho.";return}
+  busy=true;$("send").disabled=true;$("acc").disabled=true;go.forEach(f=>f.x.disabled=true);
+  try{for(const f of go){$("msg").textContent=`${n+1}/${go.length} upload ho rahi hai. Ye page band mat karo.`;
+      const base=`queue/${acc}/${stamp(f.at)}-${f.hash}`;await put(base+".mp4",await b64(f.f));
+      const j={name:f.f.name,caption:f.c.value.trim()||common.trim(),trial,auto,hash:f.hash};await put(base+".json",await b64(new Blob([JSON.stringify(j)])));
+      drop(f);n++}
+    $("msg").textContent=`${n} reels line mein lag gayi.`}
+  catch(e){$("msg").textContent=`${n} lag gayi, phir ruk gaya: ${e.message}. Bachi hui reels ke liye button phir dabao.`;files.forEach(f=>f.x.disabled=false)}
+  busy=false;$("acc").disabled=false;try{await load()}catch{slots()}};
+$("files").onchange=e=>{add([...e.target.files]);e.target.value=""};
+for(const v of["dragover","dragleave","drop"])$("drop").addEventListener(v,e=>{e.preventDefault();$("drop").classList.toggle("on",v==="dragover");if(v==="drop"&&!busy)add([...e.dataTransfer.files])});
+for(const i of["acc","date","per","from","to"])$(i).addEventListener("input",slots);
+$("run").onclick=async()=>{try{await gh("POST","actions/workflows/post.yml/dispatches",{ref:"main"});alert("Shuru ho gaya. Jin reels ka time ho chuka hai, wo kuch minute mein jayengi.")}catch(e){alert("Nahi chala: "+e.message)}};
+$("out").onclick=()=>{try{localStorage.removeItem("reelposter")}catch{}location.reload()};
+$("go").onclick=()=>{cfg={owner:$("owner").value.trim(),repo:$("repo").value.trim(),token:$("tok").value.trim()};start()};
+async function start(){
+  try{$("lmsg").textContent="";const r=await gh("GET","");
+    try{await gh("GET","git/ref/heads/"+BR)}catch(e){if(e.status!==404)throw e;const m=await gh("GET","git/ref/heads/"+r.default_branch);await gh("POST","git/refs",{ref:"refs/heads/"+BR,sha:m.object.sha})}
+    accounts=JSON.parse(dec((await gh("GET","contents/accounts.json")).content));
+    $("acc").replaceChildren(...accounts.map(a=>el("option",{value:a.id,textContent:a.name})));
+    const d=new Date;$("date").value=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+    try{localStorage.setItem("reelposter",JSON.stringify(cfg))}catch{}
+    $("tok").value="";await load();$("login").hidden=true;$("app").hidden=false;$("run").hidden=$("out").hidden=false;
+    setInterval(()=>{if(!busy&&!document.hidden)load().catch(()=>{})},9e4)
+  }catch(e){$("login").hidden=false;$("lmsg").textContent=e.status===401?"GitHub token galat ya expire hai.":e.status===404?"Repository nahi mili. Username, naam aur token ki permission dekho.":e.status===403?"Token mein permission kam hai. Contents aur Actions: Read and write chahiye.":e.message}}
+$("run").hidden=$("out").hidden=true;if(cfg)start();
+</script></body></html>
